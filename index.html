@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GOOFY HOCKEY</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101522;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+#app{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;gap:10px}
+header{width:min(100%,1000px);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logo{font-size:clamp(25px,5vw,44px);font-weight:1000;letter-spacing:-2px;color:#ffe45e;text-shadow:3px 3px #e34c68}
+.sub{color:#b9c5d8;font-size:12px;font-weight:bold;letter-spacing:2px}
+button,select{border:0;border-radius:12px;padding:12px 16px;font-weight:900;background:#ffe45e;color:#151923;cursor:pointer}
+button:active{transform:scale(.97)}button.secondary{background:#29364c;color:white}
+.panel{width:min(100%,1000px);background:#1b2638;border:2px solid #34445d;border-radius:18px;padding:12px}
+#setup{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.teamcard{background:#26354c;border-radius:14px;padding:12px;text-align:center}
+.teamcard h3{margin:4px 0 10px;color:#ffe45e}
+.teamname{font-size:20px;font-weight:1000;margin:6px}
+.mascot{font-size:60px;line-height:1.2}
+select{width:100%;background:#101a2a;color:white;border:1px solid #53647e}
+#gamewrap{width:min(100%,1000px);display:none}
+#scorebar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#1b2638;border-radius:14px 14px 0 0;font-weight:1000}
+#score{font-size:25px;color:#ffe45e}
+canvas{width:100%;height:auto;display:block;background:#d8f2fa;border:4px solid #fff;border-radius:0 0 16px 16px;touch-action:none}
+#controls{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,42px);gap:4px}
+.pad button,.actions button{padding:6px;font-size:18px}
+.pad button:nth-child(1){grid-column:2}.pad button:nth-child(2){grid-column:1;grid-row:2}.pad button:nth-child(3){grid-column:2;grid-row:2}.pad button:nth-child(4){grid-column:3;grid-row:2}
+.actions{display:flex;gap:8px}
+#message{text-align:center;color:#c8d4e5;font-size:13px;margin-top:8px}
+#start{font-size:18px;padding:15px 24px}
+@media(max-width:520px){#setup{grid-template-columns:1fr 1fr}.mascot{font-size:42px}.teamname{font-size:15px}#controls{gap:4px}.pad{grid-template-columns:repeat(3,42px)}.actions button{font-size:13px;padding:10px 8px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div><div class="logo">GOOFY HOCKEY</div><div class="sub">BIG HEADS. BIG HITS. BIGGER NONSENSE.</div></div><button class="secondary" id="back" style="display:none">MENU</button></header>
+<section id="menu" class="panel">
+<h2 style="margin:4px 0 10px">PICK YOUR TEAMS</h2>
+<div id="setup">
+<div class="teamcard"><h3>HOME TEAM</h3><div class="mascot" id="homeFace">🤪</div><div class="teamname" id="homeName">The Puck Goblins</div><select id="home"></select></div>
+<div class="teamcard"><h3>AWAY TEAM</h3><div class="mascot" id="awayFace">🥸</div><div class="teamname" id="awayName">The Zamboni Zombies</div><select id="away"></select></div>
+</div>
+<p style="color:#c5d0df;font-size:13px">Quick Play • 2-minute arcade match • First to 5 wins, or lead when time runs out.</p>
+<button id="start">DROP THE PUCK!</button>
+</section>
+<section id="gamewrap">
+<div id="scorebar"><span id="hlabel">PUCK GOBLINS</span><span id="score">0 - 0</span><span id="alabel">ZAMBONI ZOMBIES</span><span id="clock">2:00</span></div>
+<canvas id="rink" width="900" height="500"></canvas>
+<div id="controls">
+<div class="pad"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div>
+<div class="actions"><button id="shoot">SHOOT!</button><button id="pass" class="secondary">PASS</button></div>
+</div>
+<div id="message">Move with arrows or WASD. Shoot with SPACE. Pass with E. On mobile, use the buttons.</div>
+</section>
+</div>
+<script>
+const teams=[
+["Puck Goblins","🤪","#ef5b55"],["Zamboni Zombies","🧟","#62b76d"],["Disco Yetis","🪩","#9b78e8"],["Angry Pickles","🥒","#8cc64d"],
+["Toilet Tornadoes","🚽","#55b8d8"],["Banana Slappers","🍌","#f3ce45"],["Mullet Monsters","😎","#d66d9b"],["Waffle Warriors","🧇","#d58b4c"],
+["Space Hamsters","🐹","#7c9cf2"],["Trash Panda Express","🦝","#9d9d9d"],["Screaming Turnips","😱","#b28cdb"],["The Meatballs","🍝","#d96e59"],
+["Goose Gang","🪿","#d9d9d9"],["Slippery Sloths","🦥","#a58b70"],["Cosmic Cows","🐮","#72c6bf"],["Cheese Wizards","🧀","#e6b83f"]];
+const $=id=>document.getElementById(id), home=$("home"),away=$("away");
+teams.forEach((t,i)=>{home.add(new Option(t[0],i));away.add(new Option(t[0],i))});home.value=0;away.value=1;
+function updateTeams(){let h=teams[+home.value],a=teams[+away.value];$("homeFace").textContent=h[1];$("homeName").textContent=h[0];$("awayFace").textContent=a[1];$("awayName").textContent=a[0]}
+home.onchange=updateTeams;away.onchange=updateTeams;updateTeams();
+const c=$("rink"),ctx=c.getContext("2d");let running=false,keys={},players=[],puck={},hs=0,as=0,time=120,last=0,frame=0,homeTeam,awayTeam;
+function player(x,y,team,user=false){return{x,y,vx:0,vy:0,team,user,face:team===0?homeTeam[1]:awayTeam[1],color:team===0?homeTeam[2]:awayTeam[2],hair:Math.random()*5,scale:1+Math.random()*.18}}
+function resetPositions(){players=[player(180,250,0,true),player(110,140,0),player(110,360,0),player(720,250,1),player(790,140,1),player(790,360,1)];puck={x:450,y:250,vx:0,vy:0};}
+function start(){homeTeam=teams[+home.value];awayTeam=teams[+away.value];hs=as=0;time=120;resetPositions();$("menu").style.display="none";$("gamewrap").style.display="block";$("back").style.display="block";$("hlabel").textContent=homeTeam[0].toUpperCase();$("alabel").textContent=awayTeam[0].toUpperCase();$("score").textContent="0 - 0";running=true;last=performance.now();requestAnimationFrame(loop)}
+$("start").onclick=start;$("back").onclick=()=>{running=false;$("gamewrap").style.display="none";$("menu").style.display="block";$("back").style.display="none"};
+function drawRink(){
+ctx.clearRect(0,0,900,500);ctx.fillStyle="#dff7fb";ctx.fillRect(0,0,900,500);
+ctx.fillStyle="#fff";ctx.fillRect(18,18,864,464);ctx.strokeStyle="#d94c5d";ctx.lineWidth=8;ctx.strokeRect(18,18,864,464);
+ctx.strokeStyle="#d94c5d";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(450,20);ctx.lineTo(450,480);ctx.stroke();
+ctx.strokeStyle="#4e91d5";ctx.beginPath();ctx.moveTo(280,20);ctx.lineTo(280,480);ctx.moveTo(620,20);ctx.lineTo(620,480);ctx.stroke();
+ctx.strokeStyle="#d94c5d";ctx.beginPath();ctx.arc(450,250,65,0,Math.PI*2);ctx.stroke();
+for(let x of [90,810])for(let y of [110,390]){ctx.beginPath();ctx.arc(x,y,48,0,Math.PI*2);ctx.strokeStyle="#d94c5d";ctx.lineWidth=2;ctx.stroke()}
+ctx.fillStyle="#f3a0a9";ctx.fillRect(0,190,20,120);ctx.fillRect(880,190,20,120);
+ctx.fillStyle="#fff";ctx.font="bold 20px Arial";ctx.textAlign="center";ctx.fillText(homeTeam[0].toUpperCase(),145,48);ctx.fillText(awayTeam[0].toUpperCase(),755,48);
+}
+function drawPlayer(p){
+ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.scale,p.scale);
+ctx.fillStyle="rgba(0,0,0,.18)";ctx.beginPath();ctx.ellipse(0,18,24,10,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(-17,-8,34,35,10);ctx.fill();
+ctx.fillStyle="#fff";ctx.fillRect(-14,3,28,5);
+ctx.fillStyle="#242b38";ctx.beginPath();ctx.arc(-7,25,7,0,Math.PI*2);ctx.arc(9,25,7,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#ffd1a6";ctx.beginPath();ctx.arc(0,-22,23,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#352b32";ctx.beginPath();ctx.arc(-8,-25,4,0,Math.PI*2);ctx.arc(8,-25,4,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle="#352b32";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-15,8,0.1,Math.PI-.1);ctx.stroke();
+ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-14,-38,9,0,Math.PI*2);ctx.arc(0,-43,10,0,Math.PI*2);ctx.arc(14,-37,9,0,Math.PI*2);ctx.fill();
+ctx.fillStyle=p.color;ctx.fillRect(-23,-1,46,7);
+ctx.strokeStyle="#5b3c2c";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(18,8);ctx.lineTo(36,27);ctx.stroke();ctx.restore();
+}
+function drawPuck(){ctx.fillStyle="#171b23";ctx.beginPath();ctx.ellipse(puck.x,puck.y,12,8,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke()}
+function endGame(){running=false;let msg=hs===as?"IT'S A TIE!":hs>as?homeTeam[0]+" WIN!":"THE "+awayTeam[0].toUpperCase()+" WIN!";$("message").textContent=msg+" Hit MENU to pick another matchup."}
+function shoot(){if(!running)return;let p=players[0],dx=puck.x-p.x,dy=puck.y-p.y,d=Math.hypot(dx,dy);if(d<70){let a=Math.atan2(dy,dx);puck.vx=Math.cos(a)*10;puck.vy=Math.sin(a)*10+((Math.random()-.5)*2)}}
+function pass(){if(!running)return;let p=players[0];puck.x=p.x+35;puck.y=p.y;puck.vx=7;puck.vy=(Math.random()-.5)*4}
+$("shoot").onclick=shoot;$("pass").onclick=pass;
+document.querySelectorAll("[data-key]").forEach(b=>{let k=b.dataset.key;b.addEventListener("pointerdown",e=>{e.preventDefault();keys[k]=true});["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+window.addEventListener("keydown",e=>{keys[e.key]=true;if(e.key===" "){e.preventDefault();shoot()}if(e.key.toLowerCase()==="e")pass()});
+window.addEventListener("keyup",e=>keys[e.key]=false);
+function loop(now){if(!running)return;let dt=Math.min((now-last)/16.67,2);last=now;frame++;
+time-=dt/60;if(time<=0||hs>=5||as>=5){time=Math.max(0,time);drawRink();players.forEach(drawPlayer);drawPuck();$("clock").textContent="0:00";endGame();return}
+let p=players[0],ax=0,ay=0;if(keys.ArrowLeft||keys.a)ax--;if(keys.ArrowRight||keys.d)ax++;if(keys.ArrowUp||keys.w)ay--;if(keys.ArrowDown||keys.s)ay++;
+p.vx=ax*3.5;p.vy=ay*3.5;p.x=Math.max(45,Math.min(855,p.x+p.vx*dt));p.y=Math.max(65,Math.min(435,p.y+p.vy*dt));
+for(let i=1;i<players.length;i++){let q=players[i],targetX=q.team===0?puck.x-35:puck.x+35,targetY=puck.y+(i%2?65:-65);if(q.team===1){targetX=puck.x+25}let dx=targetX-q.x,dy=targetY-q.y,d=Math.hypot(dx,dy)||1;q.x+=dx/d*Math.min(2.1*dt,d);q.y+=dy/d*Math.min(2.1*dt,d);q.x=Math.max(40,Math.min(860,q.x));q.y=Math.max(55,Math.min(445,q.y))}
+let near=players.reduce((best,q)=>Math.hypot(q.x-puck.x,q.y-puck.y)<Math.hypot(best.x-puck.x,best.y-puck.y)?q:best,players[0]);
+let dist=Math.hypot(near.x-puck.x,near.y-puck.y);if(dist<30&&Math.hypot(puck.vx,puck.vy)<5){let dx=puck.x-near.x,dy=puck.y-near.y,d=Math.hypot(dx,dy)||1;puck.vx=dx/d*2.5;puck.vy=dy/d*2.5}
+puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;puck.vx*=Math.pow(.985,dt);puck.vy*=Math.pow(.985,dt);
+if(puck.y<30||puck.y>470)puck.vy*=-.8;
+if(puck.x<15&&puck.y>190&&puck.y<310){as++;$("score").textContent=hs+" - "+as;resetPositions()}
+if(puck.x>885&&puck.y>190&&puck.y<310){hs++;$("score").textContent=hs+" - "+as;resetPositions()}
+if(puck.x<25||puck.x>875)puck.vx*=-.8;
+drawRink();players.forEach(drawPlayer);drawPuck();
+let sec=Math.ceil(time);$("clock").textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
+requestAnimationFrame(loop)}
+</script>
+</body></html>
